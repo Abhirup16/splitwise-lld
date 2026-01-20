@@ -1,9 +1,10 @@
 package com.collate.expenseSharing.service;
 
 import com.collate.expenseSharing.dto.SettlementTransaction;
-import com.collate.expenseSharing.dto.UserBalanceDTO;
-import com.collate.expenseSharing.repo.ExpenseRepository;
+import com.collate.expenseSharing.entity.UserGroupBalance;
+import com.collate.expenseSharing.repo.UserGroupBalanceRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.*;
@@ -11,22 +12,22 @@ import java.util.*;
 @Service
 public class SettlementService {
 
-    private final ExpenseRepository expenseRepository;
+    private final UserGroupBalanceRepository userGroupBalanceRepository;
 
-    public SettlementService(ExpenseRepository expenseRepository) {
-        this.expenseRepository = expenseRepository;
+    public SettlementService(UserGroupBalanceRepository userGroupBalanceRepository) {
+        this.userGroupBalanceRepository = userGroupBalanceRepository;
     }
 
+    @Transactional(readOnly = true)
     public List<SettlementTransaction> calculateSettlements(Long groupId) {
-        List<UserBalanceDTO> userBalances = expenseRepository.findUserBalancesByGroupId(groupId);
+        List<UserGroupBalance> userBalances = userGroupBalanceRepository.findByGroupId(groupId);
         
-
         Map<Long, BigDecimal> balances = new HashMap<>();
         Map<Long, String> userNames = new HashMap<>();
 
-        for (UserBalanceDTO dto : userBalances) {
-            balances.put(dto.getUserId(), dto.getBalance());
-            userNames.put(dto.getUserId(), dto.getUserName());
+        for (UserGroupBalance balanceEntity : userBalances) {
+            balances.put(balanceEntity.getUser().getId(), balanceEntity.getBalance());
+            userNames.put(balanceEntity.getUser().getId(), balanceEntity.getUser().getName());
         }
 
         List<Long> debtors = new ArrayList<>();
@@ -48,8 +49,8 @@ public class SettlementService {
             Long debtorId = debtors.get(debtorIndex);
             Long creditorId = creditors.get(creditorIndex);
 
-            BigDecimal debtorBalance = balances.get(debtorId); 
-            BigDecimal creditorBalance = balances.get(creditorId); 
+            BigDecimal debtorBalance = balances.get(debtorId);
+            BigDecimal creditorBalance = balances.get(creditorId);
 
             BigDecimal amountToSettle = debtorBalance.abs().min(creditorBalance);
 
@@ -67,7 +68,6 @@ public class SettlementService {
 
             balances.put(debtorId, newDebtorBalance);
             balances.put(creditorId, newCreditorBalance);
-
 
             if (newDebtorBalance.compareTo(BigDecimal.ZERO) == 0) {
                 debtorIndex++;
