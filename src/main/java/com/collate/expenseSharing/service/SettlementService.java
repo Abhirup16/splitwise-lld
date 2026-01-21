@@ -41,6 +41,9 @@ public class SettlementService {
             }
         }
 
+        debtors.sort((id1, id2) -> balances.get(id1).compareTo(balances.get(id2))); 
+        creditors.sort((id1, id2) -> balances.get(id2).compareTo(balances.get(id1))); 
+
         List<SettlementTransaction> settlements = new ArrayList<>();
         int debtorIndex = 0;
         int creditorIndex = 0;
@@ -53,7 +56,6 @@ public class SettlementService {
             BigDecimal creditorBalance = balances.get(creditorId);
 
             BigDecimal amountToSettle = debtorBalance.abs().min(creditorBalance);
-
 
             settlements.add(new SettlementTransaction(
                 debtorId, 
@@ -69,10 +71,10 @@ public class SettlementService {
             balances.put(debtorId, newDebtorBalance);
             balances.put(creditorId, newCreditorBalance);
 
-            if (newDebtorBalance.compareTo(BigDecimal.ZERO) == 0) {
+            if (newDebtorBalance.abs().compareTo(new BigDecimal("0.01")) < 0) {
                 debtorIndex++;
             }
-            if (newCreditorBalance.compareTo(BigDecimal.ZERO) == 0) {
+            if (newCreditorBalance.abs().compareTo(new BigDecimal("0.01")) < 0) {
                 creditorIndex++;
             }
         }
