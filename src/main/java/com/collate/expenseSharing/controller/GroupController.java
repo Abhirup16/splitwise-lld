@@ -1,38 +1,30 @@
 package com.collate.expenseSharing.controller;
 
+import com.collate.expenseSharing.dto.ApiResponse;
 import com.collate.expenseSharing.entity.Group;
-import com.collate.expenseSharing.entity.User;
-import com.collate.expenseSharing.repo.GroupRepository;
-import com.collate.expenseSharing.repo.UserRepository;
+import com.collate.expenseSharing.service.GroupService;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("v1/api/groups")
 public class GroupController {
 
-    private final GroupRepository groupRepository;
-    private final UserRepository userRepository;
+    private final GroupService groupService;
 
-    public GroupController(GroupRepository groupRepository, UserRepository userRepository) {
-        this.groupRepository = groupRepository;
-        this.userRepository = userRepository;
+    public GroupController(GroupService groupService) {
+        this.groupService = groupService;
     }
 
     @PostMapping("/create")
-    public Group createGroup(@RequestBody Group group) {
-        return groupRepository.save(group);
+    public ResponseEntity<ApiResponse<String>> createGroup(@RequestBody Group group) {
+        Group savedGroup = groupService.createGroup(group);
+        return ResponseEntity.ok(ApiResponse.success("Group created successfully", "Group ID: " + savedGroup.getId()));
     }
-
 
     @PostMapping("/{groupId}/members/{userId}")
-    public Group addMember(@PathVariable Long groupId, @PathVariable Long userId) {
-        Group group = groupRepository.findById(groupId).orElseThrow(() -> new RuntimeException("Group not found"));
-        User user = userRepository.findById(userId).orElseThrow(() -> new RuntimeException("User not found"));
-        
-        group.getMembers().add(user);
-        return groupRepository.save(group);
+    public ResponseEntity<ApiResponse<Void>> addMember(@PathVariable("groupId") Long groupId, @PathVariable("userId") Long userId) {
+        groupService.addMember(groupId, userId);
+        return ResponseEntity.ok(ApiResponse.success("Member added to group successfully", null));
     }
 }
-

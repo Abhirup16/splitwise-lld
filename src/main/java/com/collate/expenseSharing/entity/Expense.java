@@ -1,5 +1,6 @@
 package com.collate.expenseSharing.entity;
 
+import com.collate.expenseSharing.enums.ExpenseType;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -20,6 +21,9 @@ public class Expense {
     @Column(unique = true)
     private String idempotencyKey;
 
+    @Enumerated(EnumType.STRING)
+    private ExpenseType type;
+
     @ManyToOne
     @JoinColumn(name = "payer_id")
     private User payer;
@@ -34,12 +38,13 @@ public class Expense {
     public Expense() {
     }
 
-    public Expense(String description, BigDecimal amount, User payer, Group group, String idempotencyKey) {
+    public Expense(String description, BigDecimal amount, User payer, Group group, String idempotencyKey, ExpenseType type) {
         this.description = description;
         this.amount = amount;
         this.payer = payer;
         this.group = group;
         this.idempotencyKey = idempotencyKey;
+        this.type = type;
     }
 
     public Long getId() {
@@ -72,6 +77,14 @@ public class Expense {
 
     public void setIdempotencyKey(String idempotencyKey) {
         this.idempotencyKey = idempotencyKey;
+    }
+
+    public ExpenseType getType() {
+        return type;
+    }
+
+    public void setType(ExpenseType type) {
+        this.type = type;
     }
 
     public User getPayer() {

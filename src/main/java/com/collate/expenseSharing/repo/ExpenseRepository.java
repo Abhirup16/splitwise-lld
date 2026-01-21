@@ -1,6 +1,5 @@
 package com.collate.expenseSharing.repo;
 
-import com.collate.expenseSharing.dto.UserBalanceDTO;
 import com.collate.expenseSharing.entity.Expense;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;

@@ -5,10 +5,15 @@ import com.collate.expenseSharing.entity.Expense;
 import com.collate.expenseSharing.entity.ExpenseSplit;
 import com.collate.expenseSharing.entity.Group;
 import com.collate.expenseSharing.entity.User;
+import com.collate.expenseSharing.enums.ExpenseType;
+import com.collate.expenseSharing.enums.SplitType;
+import com.collate.expenseSharing.exception.ResourceNotFoundException;
 import com.collate.expenseSharing.repo.ExpenseRepository;
 import com.collate.expenseSharing.repo.GroupRepository;
 import com.collate.expenseSharing.repo.UserGroupBalanceRepository;
 import com.collate.expenseSharing.repo.UserRepository;
+import com.collate.expenseSharing.service.strategy.ExpenseSplitStrategy;
+import com.collate.expenseSharing.service.strategy.ExpenseSplitStrategyFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -27,13 +32,16 @@ public class ExpenseService {
     private final UserRepository userRepository;
     private final GroupRepository groupRepository;
     private final UserGroupBalanceRepository userGroupBalanceRepository;
+    private final ExpenseSplitStrategyFactory strategyFactory;
 
     public ExpenseService(ExpenseRepository expenseRepository, UserRepository userRepository, 
-                          GroupRepository groupRepository, UserGroupBalanceRepository userGroupBalanceRepository) {
+                          GroupRepository groupRepository, UserGroupBalanceRepository userGroupBalanceRepository,
+                          ExpenseSplitStrategyFactory strategyFactory) {
         this.expenseRepository = expenseRepository;
         this.userRepository = userRepository;
         this.groupRepository = groupRepository;
         this.userGroupBalanceRepository = userGroupBalanceRepository;
+        this.strategyFactory = strategyFactory;
     }
 
     @Transactional
@@ -46,10 +54,10 @@ public class ExpenseService {
         }
 
         User payer = userRepository.findById(request.getPayerId())
-                .orElseThrow(() -> new RuntimeException("Payer not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Payer not found with ID: " + request.getPayerId()));
 
         Group group = groupRepository.findById(request.getGroupId())
-                .orElseThrow(() -> new RuntimeException("Group not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Group not found with ID: " + request.getGroupId()));
 
         Expense expense = new Expense();
         expense.setDescription(request.getDescription());
@@ -57,38 +65,38 @@ public class ExpenseService {
         expense.setPayer(payer);
         expense.setGroup(group);
         expense.setIdempotencyKey(request.getIdempotencyKey());
+        expense.setType(request.getType() != null ? request.getType() : ExpenseType.EXPENSE);
+
+        SplitType splitType = request.getSplitType() != null ? request.getSplitType() : SplitType.EXACT;
+        ExpenseSplitStrategy strategy = strategyFactory.getStrategy(splitType);
+        
+        Map<Long, BigDecimal> splitAmounts = strategy.calculateSplits(request.getAmount(), request.getSplits());
 
         List<ExpenseSplit> splits = new ArrayList<>();
-        BigDecimal totalSplitAmount = BigDecimal.ZERO;
-        
         Map<Long, BigDecimal> balanceUpdates = new HashMap<>();
 
         balanceUpdates.put(payer.getId(), request.getAmount());
 
-        for (AddExpenseRequest.SplitRequest splitRequest : request.getSplits()) {
-            User user = userRepository.findById(splitRequest.getUserId())
-                    .orElseThrow(() -> new RuntimeException("User in split not found"));
+        for (Map.Entry<Long, BigDecimal> entry : splitAmounts.entrySet()) {
+            Long userId = entry.getKey();
+            BigDecimal amount = entry.getValue();
+
+            User user = userRepository.findById(userId)
+                    .orElseThrow(() -> new ResourceNotFoundException("User in split not found with ID: " + userId));
 
             ExpenseSplit split = new ExpenseSplit();
             split.setExpense(expense);
             split.setUser(user);
-            split.setAmount(splitRequest.getAmount());
+            split.setAmount(amount);
             splits.add(split);
 
-            totalSplitAmount = totalSplitAmount.add(splitRequest.getAmount());
-            
-            balanceUpdates.merge(user.getId(), splitRequest.getAmount().negate(), BigDecimal::add);
+            balanceUpdates.merge(userId, amount.negate(), BigDecimal::add);
         }
-
-        if (totalSplitAmount.compareTo(request.getAmount()) != 0) {
-            throw new RuntimeException("Split amounts do not equal the total expense amount");
-        }
-        
 
         balanceUpdates.keySet().stream()
                 .sorted()
                 .forEach(userId -> {
-                    BigDecimal changeAmount = balanceUpdates.get(userId);
+                    BigDecimal changeAmount = balanceUpdates.get(userId);                    
                     userGroupBalanceRepository.upsertBalance(userId, group.getId(), changeAmount);
                 });
 
