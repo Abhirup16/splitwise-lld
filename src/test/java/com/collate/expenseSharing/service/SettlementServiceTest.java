@@ -67,10 +67,26 @@ class SettlementServiceTest {
         List<SettlementTransaction> settlements = settlementService.calculateSettlements(1L);
 
         assertEquals(2, settlements.size());
+        
+
+        SettlementTransaction tx1 = settlements.stream()
+            .filter(t -> t.getFromUserId().equals(a.getId()))
+            .findFirst()
+            .orElseThrow(() -> new AssertionError("Transaction for User A not found"));
+        assertEquals(c.getId(), tx1.getToUserId());
+        assertEquals(BigDecimal.valueOf(50), tx1.getAmount());
+
+
+        SettlementTransaction tx2 = settlements.stream()
+            .filter(t -> t.getFromUserId().equals(b.getId()))
+            .findFirst()
+            .orElseThrow(() -> new AssertionError("Transaction for User B not found"));
+        assertEquals(c.getId(), tx2.getToUserId());
+        assertEquals(BigDecimal.valueOf(50), tx2.getAmount());
+
         BigDecimal totalSettled = settlements.stream()
                 .map(SettlementTransaction::getAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         assertEquals(BigDecimal.valueOf(100), totalSettled);
     }
 }
-

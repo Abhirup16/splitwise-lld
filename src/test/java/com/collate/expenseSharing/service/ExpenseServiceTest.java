@@ -19,6 +19,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import java.math.BigDecimal;
 import java.util.*;
@@ -112,7 +113,6 @@ class ExpenseServiceTest {
         assertEquals(BigDecimal.valueOf(100), result.getAmount());
         assertEquals(2, result.getSplits().size());
         
-   
         verify(userGroupBalanceRepository).upsertBalance(payer.getId(), group.getId(), BigDecimal.valueOf(100));
         verify(userGroupBalanceRepository).upsertBalance(user1.getId(), group.getId(), BigDecimal.valueOf(-50));
         verify(userGroupBalanceRepository).upsertBalance(user2.getId(), group.getId(), BigDecimal.valueOf(-50));
@@ -169,15 +169,24 @@ class ExpenseServiceTest {
         request.setAmount(BigDecimal.TEN);
         request.setPayerId(payer.getId());
         request.setGroupId(group.getId());
-        request.setSplits(Collections.emptyList());     
-        
+        request.setSplits(Collections.emptyList());
+
         Expense savedByOtherThread = new Expense();
         savedByOtherThread.setId(77L);
-        when(expenseRepository.findByIdempotencyKey("race-condition-key")).thenReturn(Optional.of(savedByOtherThread));
+
+        when(expenseRepository.findByIdempotencyKey(any()))
+                .thenReturn(Optional.empty())
+                .thenReturn(Optional.of(savedByOtherThread));
+
+        when(userRepository.findById(payer.getId())).thenReturn(Optional.of(payer));
+        when(groupRepository.findById(group.getId())).thenReturn(Optional.of(group));
+        when(strategyFactory.getStrategy(any())).thenReturn(strategy);
+        when(strategy.calculateSplits(any(), any())).thenReturn(Collections.emptyMap());
+        
+        when(expenseRepository.save(any())).thenThrow(new DataIntegrityViolationException("Constraint violation"));
 
         Expense result = expenseService.addExpense(request);
 
         assertEquals(77L, result.getId());
     }
 }
-
