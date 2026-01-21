@@ -1,11 +1,18 @@
 package com.collate.expenseSharing.entity;
 
 import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
 import java.math.BigDecimal;
 
 @Entity
 @Table(name = "user_group_balances", 
        uniqueConstraints = @UniqueConstraint(columnNames = {"user_id", "group_id"}))
+@Getter
+@Setter
+@NoArgsConstructor
 public class UserGroupBalance {
 
     @Id
@@ -23,45 +30,9 @@ public class UserGroupBalance {
     @Column(nullable = false)
     private BigDecimal balance = BigDecimal.ZERO;
 
-    public UserGroupBalance() {
-    }
-
     public UserGroupBalance(User user, Group group, BigDecimal balance) {
         this.user = user;
         this.group = group;
         this.balance = balance;
     }
-
-    public Long getId() {
-        return id;
-    }
-
-    public void setId(Long id) {
-        this.id = id;
-    }
-
-    public User getUser() {
-        return user;
-    }
-
-    public void setUser(User user) {
-        this.user = user;
-    }
-
-    public Group getGroup() {
-        return group;
-    }
-
-    public void setGroup(Group group) {
-        this.group = group;
-    }
-
-    public BigDecimal getBalance() {
-        return balance;
-    }
-
-    public void setBalance(BigDecimal balance) {
-        this.balance = balance;
-    }
 }
-

@@ -1,10 +1,17 @@
 package com.collate.expenseSharing.entity;
 
 import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
 import java.math.BigDecimal;
 
 @Entity
 @Table(name = "expense_splits")
+@Getter
+@Setter
+@NoArgsConstructor
 public class ExpenseSplit {
 
     @Id
@@ -21,45 +28,9 @@ public class ExpenseSplit {
 
     private BigDecimal amount;
 
-    public ExpenseSplit() {
-    }
-
     public ExpenseSplit(Expense expense, User user, BigDecimal amount) {
         this.expense = expense;
         this.user = user;
         this.amount = amount;
     }
-
-    public Long getId() {
-        return id;
-    }
-
-    public void setId(Long id) {
-        this.id = id;
-    }
-
-    public Expense getExpense() {
-        return expense;
-    }
-
-    public void setExpense(Expense expense) {
-        this.expense = expense;
-    }
-
-    public User getUser() {
-        return user;
-    }
-
-    public void setUser(User user) {
-        this.user = user;
-    }
-
-    public BigDecimal getAmount() {
-        return amount;
-    }
-
-    public void setAmount(BigDecimal amount) {
-        this.amount = amount;
-    }
 }
-

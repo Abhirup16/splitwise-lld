@@ -30,7 +30,6 @@ public class EqualSplitStrategy implements ExpenseSplitStrategy {
         for (int i = 0; i < count; i++) {
             BigDecimal amount = splitAmount;
             if (i == 0) {
-                // Give remainder to the first person (or handle differently)
                 amount = amount.add(remainder);
             }
             result.put(splits.get(i).getUserId(), amount);
