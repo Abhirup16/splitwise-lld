@@ -192,7 +192,8 @@ This will build the application image and run it. The application connects to a 
 - **Strategy Pattern**: `ExpenseSplitStrategy` interface allows easy addition of new split types (e.g., Percentage, Shares) without modifying the core service.
 - **Data Integrity**: Used atomic SQL updates for user balances instead of pessimistic locking to prevent deadlock scenarios and serve a high throughput.
 
-## Application is deployed on GCP:  https://expensesharing-805826926574.asia-south1.run.app
+## Application is deployed on GCP
+ for testing purpose you can use -> https://expensesharing-805826926574.asia-south1.run.app
  
 ![UML Diagram](docs/uml_diagram.png)
 
